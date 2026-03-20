@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruta Medellín 2030: El Desafío de 17 Huellas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Colores Oficiales ODS */
+            --dignity-yellow: #FFB019;
+            --planet-green: #4C9F38;
+            --progress-blue: #26BDE2;
+            --alliances-pink: #DD1367;
+            --med-navy: #1A365D;
+        }
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%);
+            color: #1F2937; 
+        }
+
+        .chart-container { 
+            position: relative; 
+            width: 100%; 
+            height: 300px;
+        }
+
+        .node-card { 
+            transition: transform 0.3s ease, box-shadow 0.3s ease; 
+            border-width: 0px;
+        }
+
+        .node-card:hover { 
+            transform: translateY(-10px); 
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); 
+        }
+        
+        .grad-dignity { background: linear-gradient(135deg, #FFB019 0%, #FFD580 100%); }
+        .grad-planet { background: linear-gradient(135deg, #4C9F38 0%, #82C96D 100%); }
+        .grad-progress { background: linear-gradient(135deg, #26BDE2 0%, #82E1F7 100%); }
+        .grad-alliances { background: linear-gradient(135deg, #DD1367 0%, #F06292 100%); }
+
+        .text-glow-title {
+            color: white;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        .logo-container svg {
+            filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.5));
+        }
+
+        /* Estilos específicos para la Rueda ODS */
+        .ods-wheel-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .ods-segment {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .ods-segment:hover {
+            transform: scale(1.02);
+            filter: brightness(1.1);
+        }
+
+        .ods-tooltip {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            width: 140px;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        @keyframes pulse-dot {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Conectores para La Ruta del Aliado Mejorados */
+        .step-arrow::after {
+            content: '→';
+            position: absolute;
+            right: -1.2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.5rem;
+            color: #FFB019;
+            opacity: 0.4;
+            font-weight: bold;
+        }
+        @media (max-width: 768px) {
+            .step-arrow::after {
+                content: '↓';
+                right: auto;
+                bottom: -1.5rem;
+                left: 50%;
+                transform: translateX(-50%);
+            }
+        }
+
+        /* Estilos de tarjeta de Aliado refinados */
+        .aliado-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .aliado-card:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: rgba(255, 176, 25, 0.4);
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
+        }
+        .icon-glow {
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .aliado-card:hover .icon-glow {
+            box-shadow: 0 0 25px rgba(255, 176, 25, 0.2);
+            transform: scale(1.1) rotate(5deg);
+            background: #1e293b;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- MENÚ SUPERIOR -->
+    <nav class="sticky top-0 z-50 bg-gradient-to-r from-[#4c1d95] to-[#BE185D] text-white shadow-lg border-b-4 border-[#F97316]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-4">
+                    <div class="w-10 h-10 flex items-center justify-center">
+                        <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                            <circle cx="100" cy="100" r="90" stroke="white" stroke-width="2" stroke-dasharray="8 8" opacity="0.4"/>
+                            <path d="M100 30C138.66 30 170 61.3401 170 100" stroke="#FFB019" stroke-width="14" stroke-linecap="round"/>
+                            <path d="M170 100C170 138.66 138.66 170 100 170" stroke="#4C9F38" stroke-width="14" stroke-linecap="round"/>
+                            <path d="M100 170C61.3401 170 30 138.66 30 100" stroke="#26BDE2" stroke-width="14" stroke-linecap="round"/>
+                            <path d="M30 100C30 61.3401 61.3401 30 100 30" stroke="#DD1367" stroke-width="14" stroke-linecap="round"/>
+                            <path d="M100 65 L135 130 L65 130 Z" fill="white"/>
+                            <path d="M100 75 L125 120 L75 120 Z" fill="#1A365D"/>
+                        </svg>
+                    </div>
+                    <span class="font-bold text-xl tracking-tight uppercase leading-none mt-0.5">RUTA MEDELLÍN 2030</span>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#concepto" class="bg-white/20 px-3 py-2 rounded-md text-sm font-bold transition-all border border-white/20">El Concepto</a>
+                        <a href="#tablero" class="hover:bg-white/10 px-3 py-2 rounded-md text-sm font-medium transition-colors">Zonas de Acción</a>
+                        <a href="#ciudadanos" class="hover:bg-white/10 px-3 py-2 rounded-md text-sm font-medium transition-colors">Pasaporte ODS</a>
+                        <a href="#empresas" class="hover:bg-white/10 px-3 py-2 rounded-md text-sm font-medium transition-colors">Padrino</a>
+                        <a href="#legado" class="hover:bg-white/10 px-3 py-2 rounded-md text-sm font-medium transition-colors">Legado</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <header class="bg-gradient-to-br from-[#6D28D9] via-[#BE185D] to-[#F97316] text-white py-24 px-4 relative overflow-hidden text-center">
+        <div class="absolute inset-0 bg-black/5"></div>
+        <div class="max-w-5xl mx-auto relative z-10">
+            <div class="logo-container mb-8 flex justify-center">
+                <svg width="180" height="180" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" class="hover:scale-105 transition-transform duration-500">
+                    <circle cx="100" cy="100" r="90" stroke="white" stroke-width="1" stroke-dasharray="8 8" opacity="0.3"/>
+                    <path d="M100 30C138.66 30 170 61.3401 170 100" stroke="#FFB019" stroke-width="14" stroke-linecap="round"/>
+                    <path d="M170 100C170 138.66 138.66 170 100 170" stroke="#4C9F38" stroke-width="14" stroke-linecap="round"/>
+                    <path d="M100 170C61.3401 170 30 138.66 30 100" stroke="#26BDE2" stroke-width="14" stroke-linecap="round"/>
+                    <path d="M30 100C30 61.3401 61.3401 30 100 30" stroke="#DD1367" stroke-width="14" stroke-linecap="round"/>
+                    <path d="M100 65 L135 130 L65 130 Z" fill="white"/>
+                    <path d="M100 75 L125 120 L75 120 Z" fill="#1A365D"/>
+                </svg>
+            </div>
+            <h1 class="text-6xl md:text-8xl font-black mb-4 tracking-tighter leading-none text-glow-title uppercase">RUTA MEDELLÍN 2030</h1>
+            <h2 class="text-2xl md:text-4xl font-extrabold mb-8 tracking-wide text-white">EL DESAFÍO DE <span class="bg-white text-[#1A365D] px-4 py-1 rounded-lg">17 HUELLAS</span></h2>
+            <p class="text-xl md:text-2xl font-semibold mb-12 text-white max-w-3xl mx-auto">Medellín se convierte en el laboratorio mundial de los ODS. Ruta 2030 es la oportunidad masiva para movilizar la cultura ciudadana y vivir el desarrollo sostenible en las calles.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+                <div class="bg-black/20 p-6 rounded-2xl backdrop-blur-lg border border-white/30 shadow-2xl">
+                    <div class="text-4xl font-black text-white">10,000</div>
+                    <div class="text-xs uppercase font-bold tracking-widest mt-1 text-white/80">Ciudadanos Activos</div>
+                </div>
+                <div class="bg-black/20 p-6 rounded-2xl backdrop-blur-lg border border-white/30 shadow-2xl">
+                    <div class="text-4xl font-black text-white">17</div>
+                    <div class="text-xs uppercase font-bold tracking-widest mt-1 text-white/80">Objetivos ODS</div>
+                </div>
+                <div class="bg-black/20 p-6 rounded-2xl backdrop-blur-lg border border-white/30 shadow-2xl">
+                    <div class="text-4xl font-black text-white">4</div>
+                    <div class="text-xs uppercase font-bold tracking-widest mt-1 text-white/80">Zonas Clave</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+
+        <!-- SECCIÓN: EL CONCEPTO -->
+        <section id="concepto" class="mb-24 pt-10">
+            <div class="bg-white rounded-[3rem] p-8 md:p-12 shadow-2xl border-l-[12px] border-[#F97316] overflow-hidden relative">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center relative z-10">
+                    <div class="space-y-12">
+                        <div>
+                            <div class="flex items-center gap-4 mb-6">
+                                <span class="text-4xl">💡</span>
+                                <h2 class="text-3xl md:text-4xl font-black text-[#1A365D] uppercase tracking-tight">El Concepto</h2>
+                            </div>
+                            <p class="text-xl md:text-2xl text-gray-700 leading-relaxed font-medium">
+                                <span class="text-[#BE185D] font-black">Ruta Medellín 2030</span> es un <span class="bg-yellow-50 px-2 py-1 border-b-2 border-yellow-200">festival de acción sistémica</span> donde 10,000 ciudadanos recorren la ciudad para pensar y vivir los 17 Objetivos de Desarrollo Sostenible (ODS).
+                            </p>
+                        </div>
+                        <div class="bg-blue-50/50 p-8 rounded-[2rem] border-l-4 border-[#1A365D]">
+                            <h3 class="text-2xl font-black text-[#1A365D] mb-4 uppercase tracking-tighter">17 huellas, un destino</h3>
+                            <p class="text-lg text-gray-600 leading-relaxed italic">"Cada ciudadano se convierte en un agente de cambio, transformando la teoría en acción real."</p>
+                        </div>
+                    </div>
+                    <div class="ods-wheel-container">
+                        <svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" id="odsWheelSvg" class="drop-shadow-xl">
+                            <circle cx="200" cy="200" r="190" fill="white" stroke="#f3f4f6" stroke-width="1"/>
+                        </svg>
+                        <div class="ods-tooltip">
+                            <div id="odsNumber" class="text-5xl font-black text-gray-300">#</div>
+                            <div id="odsName" class="text-xs font-bold text-gray-800 leading-tight uppercase mt-2 px-4">ODS</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: ZONAS DE ACCIÓN -->
+        <section id="tablero" class="mb-24 pt-10">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-black text-[#1A365D] mb-4 uppercase tracking-tighter">Zonas de Acción</h2>
+                <div class="h-1.5 w-24 bg-gradient-to-r from-[#FFB019] to-[#4C9F38] mx-auto rounded-full mb-6"></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
+                <div class="node-card bg-white rounded-3xl p-8 shadow-xl border-b-8 border-[#FFB019] text-center">
+                    <h3 class="text-xl font-bold mb-4">Zona Norte</h3>
+                    <div class="text-5xl mb-4">🟡</div>
+                    <p class="text-gray-600 text-sm">Nodo Dignidad: ODS 1-4.</p>
+                </div>
+                <div class="node-card bg-white rounded-3xl p-8 shadow-xl border-b-8 border-[#4C9F38] text-center">
+                    <h3 class="text-xl font-bold mb-4">Parques del Río</h3>
+                    <div class="text-5xl mb-4">🟢</div>
+                    <p class="text-gray-600 text-sm">Nodo Planeta: ODS 6, 13, 15.</p>
+                </div>
+                <div class="node-card bg-white rounded-3xl p-8 shadow-xl border-b-8 border-[#26BDE2] text-center">
+                    <h3 class="text-xl font-bold mb-4">Alpujarra</h3>
+                    <div class="text-5xl mb-4">🔵</div>
+                    <p class="text-gray-600 text-sm">Nodo Progreso: ODS 7-9, 11, 12.</p>
+                </div>
+                <div class="node-card bg-white rounded-3xl p-8 shadow-xl border-b-8 border-[#DD1367] text-center">
+                    <h3 class="text-xl font-bold mb-4">Comuna 13</h3>
+                    <div class="text-5xl mb-4">🟠</div>
+                    <p class="text-gray-600 text-sm">Nodo Alianzas: ODS 5, 10, 16, 17.</p>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-[#1A365D] to-[#254d85] text-white rounded-[2rem] p-10 flex flex-col md:flex-row items-center justify-between shadow-2xl">
+                <div class="mb-8 md:mb-0 md:w-2/3">
+                    <h3 class="text-3xl font-bold mb-3">Movilidad en Zonas de Acción</h3>
+                    <p class="text-blue-100 text-lg">Conexión total a través del sistema Metro, EnCicla o actividad física.</p>
+                </div>
+                <div class="flex space-x-8 text-6xl">
+                    <span>🚇</span><span>🚲</span><span>🏃</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: CIUDADANOS (PASAPORTE DIGITAL) -->
+        <section id="ciudadanos" class="mb-24 pt-10">
+            <div class="bg-gradient-to-br from-[#EEF2FF] via-[#E0E7FF] to-[#DBEAFE] rounded-[4rem] p-8 md:p-14 shadow-inner border border-white/50 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-pink-200/20 to-transparent rounded-full -mr-20 -mt-20 blur-3xl"></div>
+                <div class="absolute bottom-0 left-0 w-96 h-96 bg-gradient-to-tr from-yellow-100/30 to-transparent rounded-full -ml-20 -mb-20 blur-3xl"></div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start relative z-10">
+                    <div class="space-y-8">
+                        <div>
+                            <h2 class="text-5xl md:text-7xl font-black text-[#1A365D] mb-6 uppercase tracking-tighter leading-[0.9]">¡CONVIÉRTETE EN UN EMBAJADOR ODS!</h2>
+                            <h3 class="text-4xl md:text-5xl font-black text-[#4C9F38] tracking-tighter">El Pasaporte Digital</h3>
+                        </div>
+                        
+                        <div class="bg-white/90 backdrop-blur p-6 rounded-2xl shadow-sm border border-white flex items-center gap-6">
+                            <div class="text-4xl">🛂</div>
+                            <p class="text-gray-600 font-medium leading-tight">Cada huella escaneada en tu celular es una promesa cumplida con el futuro.</p>
+                        </div>
+                        
+                        <div class="bg-gradient-to-br from-[#4c1d95] to-[#2e1065] rounded-[2.5rem] p-10 text-white shadow-2xl relative overflow-hidden group">
+                            <div class="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16 group-hover:bg-white/10 transition-colors"></div>
+                            <div class="relative z-10">
+                                <div class="flex justify-between items-end mb-8">
+                                    <div>
+                                        <div class="text-xs uppercase tracking-widest text-[#F97316] font-black mb-2">Estado de la Ruta</div>
+                                        <div class="text-6xl font-black">12 <span class="text-2xl opacity-50">/ 17</span></div>
+                                    </div>
+                                    <div class="bg-[#F97316] text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">Activo</div>
+                                </div>
+                                <div class="w-full bg-black/30 rounded-full h-5 overflow-hidden p-1 border border-white/10 mb-8">
+                                    <div class="bg-gradient-to-r from-[#FFB019] to-[#4C9F38] h-full rounded-full transition-all duration-1000" style="width: 70%"></div>
+                                </div>
+                                <button class="w-full bg-gradient-to-r from-[#F97316] to-[#BE185D] text-white font-black py-5 px-6 rounded-2xl text-lg uppercase shadow-xl hover:brightness-110 active:scale-95 transition-all">REGISTRAR HUELLA</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col gap-8">
+                        <div class="bg-white p-10 rounded-[3.5rem] shadow-2xl border border-gray-100 flex flex-col items-center justify-center relative overflow-hidden min-h-[420px]">
+                            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[#FFB019] via-[#4C9F38] to-[#DD1367]"></div>
+                            <h4 class="text-xl font-black text-[#1A365D] mb-8 uppercase tracking-tighter text-center">Distribución de Participantes</h4>
+                            <div class="w-full max-w-[320px] mx-auto">
+                                <div class="chart-container">
+                                    <canvas id="participantsChart"></canvas>
+                                </div>
+                            </div>
+                            <div class="mt-8 grid grid-cols-2 gap-4 w-full">
+                                <div class="flex items-center gap-2 text-[10px] font-bold text-gray-500 uppercase">
+                                    <div class="w-3 h-3 rounded-full bg-[#FFB019]"></div> Zona Norte
+                                </div>
+                                <div class="flex items-center gap-2 text-[10px] font-bold text-gray-500 uppercase">
+                                    <div class="w-3 h-3 rounded-full bg-[#4C9F38]"></div> Parques Río
+                                </div>
+                                <div class="flex items-center gap-2 text-[10px] font-bold text-gray-500 uppercase">
+                                    <div class="w-3 h-3 rounded-full bg-[#26BDE2]"></div> Alpujarra
+                                </div>
+                                <div class="flex items-center gap-2 text-[10px] font-bold text-gray-500 uppercase">
+                                    <div class="w-3 h-3 rounded-full bg-[#DD1367]"></div> Comuna 13
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white/90 border-2 border-dashed border-[#BE185D]/30 rounded-[2.5rem] p-8 shadow-xl flex items-center gap-6 group hover:border-[#BE185D]/60 transition-colors">
+                            <div class="flex-shrink-0 w-16 h-16 bg-gradient-to-br from-[#BE185D] to-[#F97316] rounded-2xl flex items-center justify-center text-3xl text-white shadow-lg transform group-hover:rotate-12 transition-transform">
+                                🔄
+                            </div>
+                            <div>
+                                <p class="text-lg font-bold text-[#1A365D] leading-tight">
+                                    <span class="text-[#BE185D] font-black underline decoration-2 underline-offset-4">2,500 personas</span> por grupo sincronizadas entre los 4 nodos.
+                                </p>
+                                <p class="text-gray-500 mt-2 font-medium italic text-sm">
+                                    Una jornada completa para vivir los 17 ODS en toda la ciudad.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: EMPRESAS (EL ROL DEL PADRINO) -->
+        <section id="empresas" class="mb-24 pt-10">
+            <div class="bg-gradient-to-b from-[#0F172A] via-[#1E293B] to-[#0F172A] rounded-[4rem] p-8 md:p-16 text-white shadow-[0_35px_60px_-15px_rgba(0,0,0,0.5)] relative overflow-hidden border border-white/5">
+                <div class="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-[120px]"></div>
+                <div class="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-[120px]"></div>
+
+                <div class="text-center mb-20 relative z-10">
+                    <h2 class="text-6xl md:text-8xl font-black mb-6 uppercase tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-white via-blue-100 to-gray-400 drop-shadow-sm leading-none">
+                        EL ROL DEL PADRINO
+                    </h2>
+                    <div class="w-32 h-1 bg-[#FFB019] mx-auto rounded-full mb-10 shadow-[0_0_15px_rgba(255,176,25,0.5)]"></div>
+                    <p class="text-xl md:text-2xl text-blue-100/80 max-w-3xl mx-auto font-light leading-relaxed">
+                        Buscamos <span class="text-[#FFB019] font-bold">17 aliados estratégicos</span> listos para transformar Medellín. No es un patrocinio, es un compromiso con el territorio.
+                    </p>
+                </div>
+
+                <div class="mb-20 relative z-10">
+                    <div class="flex items-center justify-center gap-4 mb-16">
+                        <div class="h-px w-12 bg-gradient-to-r from-transparent to-[#FFB019]"></div>
+                        <h3 class="text-2xl font-black text-white uppercase tracking-[0.3em] flex items-center gap-3">
+                            LA RUTA DEL <span class="text-[#FFB019]">ALIADO</span>
+                        </h3>
+                        <div class="h-px w-12 bg-gradient-to-l from-transparent to-[#FFB019]"></div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 relative">
+                        <div class="relative step-arrow">
+                            <div class="aliado-card p-8 rounded-[2.5rem] group h-full flex flex-col items-center text-center">
+                                <div class="icon-glow w-20 h-20 bg-[#0F172A] rounded-3xl flex items-center justify-center text-4xl mb-8 transition-all duration-500">
+                                    🤝
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="text-[10px] font-black text-[#FFB019] tracking-[0.2em] uppercase opacity-70">FASE 01</div>
+                                    <div class="text-2xl font-extrabold text-white leading-tight">Apadrina un ODS</div>
+                                    <p class="text-sm text-gray-400 font-medium pt-2 leading-relaxed">Elige la causa que conecta con el ADN de tu marca.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="relative step-arrow">
+                            <div class="aliado-card p-8 rounded-[2.5rem] group h-full flex flex-col items-center text-center">
+                                <div class="icon-glow w-20 h-20 bg-[#0F172A] rounded-3xl flex items-center justify-center text-4xl mb-8 transition-all duration-500">
+                                    🎨
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="text-[10px] font-black text-[#FFB019] tracking-[0.2em] uppercase opacity-70">FASE 02</div>
+                                    <div class="text-2xl font-extrabold text-white leading-tight">Bahía de Experiencia</div>
+                                    <p class="text-sm text-gray-400 font-medium pt-2 leading-relaxed">Crea un espacio físico de alto impacto en uno de los nodos.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="relative step-arrow">
+                            <div class="aliado-card p-8 rounded-[2.5rem] group h-full flex flex-col items-center text-center">
+                                <div class="icon-glow w-20 h-20 bg-[#0F172A] rounded-3xl flex items-center justify-center text-4xl mb-8 transition-all duration-500">
+                                    💬
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="text-[10px] font-black text-[#FFB019] tracking-[0.2em] uppercase opacity-70">FASE 03</div>
+                                    <div class="text-2xl font-extrabold text-white leading-tight">Conecta con Ciudadanos</div>
+                                    <p class="text-sm text-gray-400 font-medium pt-2 leading-relaxed">Diálogo directo con los 10,000 participantes del festival.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="relative">
+                            <div class="aliado-card p-8 rounded-[2.5rem] group h-full flex flex-col items-center text-center border-2 border-[#FFB019]/20">
+                                <div class="icon-glow w-20 h-20 bg-[#FFB019] rounded-3xl flex items-center justify-center text-4xl mb-8 shadow-[0_0_30px_rgba(255,176,25,0.3)]">
+                                    👣
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="text-[10px] font-black text-[#FFB019] tracking-[0.2em] uppercase">META FINAL</div>
+                                    <div class="text-2xl font-extrabold text-white leading-tight">Deja tu Huella</div>
+                                    <p class="text-sm text-gray-300 font-semibold pt-2 leading-relaxed italic">Tu marca asociada a una solución real y tangible.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col md:flex-row items-center justify-center gap-8 relative z-10">
+                    <div class="bg-gradient-to-br from-[#FFB019]/20 to-transparent p-1 border border-[#FFB019]/30 rounded-3xl">
+                        <div class="bg-[#0F172A] px-10 py-10 rounded-[1.4rem] text-center max-w-xl">
+                            <h4 class="text-3xl font-black mb-4 text-white uppercase tracking-tighter">EL PODER DE TU MARCA</h4>
+                            <p class="text-lg text-blue-100/70 leading-relaxed font-light">
+                                Como Padrino, tu empresa será la dueña de un espacio icónico donde el ciudadano dejará su "Huella" tras superar un reto táctico diseñado con tu <span class="italic font-bold text-white">know-how</span>.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: EL LEGADO -->
+        <section id="legado" class="mb-10 pt-10">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl md:text-5xl font-black text-[#1A365D] mb-4 uppercase tracking-tighter">EL LEGADO: MÁS ALLÁ DEL EVENTO</h2>
+                <div class="h-1.5 w-24 bg-gradient-to-r from-[#26BDE2] to-[#DD1367] mx-auto rounded-full"></div>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-16">
+                <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border-l-8 border-[#26BDE2] flex flex-col h-full">
+                    <div class="text-4xl mb-6">📊</div>
+                    <h3 class="text-xl font-black text-[#1A365D] mb-4 uppercase">Impacto Medible</h3>
+                    <p class="text-gray-600 leading-relaxed">Toneladas de alimentos recolectados, miles de árboles sembrados y toneladas de plástico transformadas en tiempo real.</p>
+                </div>
+                <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border-l-8 border-[#4C9F38] flex flex-col h-full">
+                    <div class="text-4xl mb-6">🏗️</div>
+                    <h3 class="text-xl font-black text-[#1A365D] mb-4 uppercase">Infraestructura Social</h3>
+                    <p class="text-gray-600 leading-relaxed">Construcción de mobiliario urbano y parques infantiles con materiales circulares producidos durante el evento.</p>
+                </div>
+                <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border-l-8 border-[#DD1367] flex flex-col h-full">
+                    <div class="text-4xl mb-6">🤝</div>
+                    <h3 class="text-xl font-black text-[#1A365D] mb-4 uppercase">Cultura Ciudadana</h3>
+                    <p class="text-gray-600 leading-relaxed">10,000 nuevos "Embajadores 2030" con un compromiso firmado por el futuro de Medellín.</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-10 rounded-[3rem] shadow-2xl border-t-[12px] border-[#26BDE2]">
+                <div class="chart-container">
+                    <canvas id="impactChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-900 text-gray-400 py-16 text-center">
+        <h2 class="text-3xl font-black text-white mb-2 uppercase">RUTA MEDELLÍN 2030</h2>
+        <p class="text-xs font-medium pt-8">© 2026 Estrategia de Comunicación Pública | Medellín, Colombia.</p>
+    </footer>
+
+    <script>
+        const odsData = [
+            { id: 1, name: "Fin de la Pobreza", color: "#E5243B" },
+            { id: 2, name: "Hambre Cero", color: "#DDA63A" },
+            { id: 3, name: "Salud y Bienestar", color: "#4C9F38" },
+            { id: 4, name: "Educación de Calidad", color: "#C5192D" },
+            { id: 5, name: "Igualdad de Género", color: "#FF3A21" },
+            { id: 6, name: "Agua Limpia", color: "#26BDE2" },
+            { id: 7, name: "Energía Asequible", color: "#FCC30B" },
+            { id: 8, name: "Trabajo Decente", color: "#A21942" },
+            { id: 9, name: "Industria e Innovación", color: "#FD6925" },
+            { id: 10, name: "Reducción Desigualdades", color: "#DD1367" },
+            { id: 11, name: "Ciudades Sostenibles", color: "#FD9D24" },
+            { id: 12, name: "Producción Responsable", color: "#BF8B2E" },
+            { id: 13, name: "Acción por el Clima", color: "#3F7E44" },
+            { id: 14, name: "Vida Submarina", color: "#0A97D9" },
+            { id: 15, name: "Vida Ecosistemas", color: "#56C02B" },
+            { id: 16, name: "Paz y Justicia", color: "#00689D" },
+            { id: 17, name: "Alianzas", color: "#19486A" }
+        ];
+
+        function createWheel() {
+            const svg = document.getElementById('odsWheelSvg');
+            const tooltipNumber = document.getElementById('odsNumber');
+            const tooltipName = document.getElementById('odsName');
+            const total = odsData.length;
+            const angleStep = 360 / total;
+            const cx = 200, cy = 200, r = 180, innerR = 100;
+
+            odsData.forEach((ods, i) => {
+                const startAngle = i * angleStep - 90;
+                const endAngle = (i + 1) * angleStep - 90;
+                
+                // Conversión a radianes
+                const x1 = cx + r * Math.cos(Math.PI * startAngle / 180);
+                const y1 = cy + r * Math.sin(Math.PI * startAngle / 180);
+                const x2 = cx + r * Math.cos(Math.PI * endAngle / 180);
+                const y2 = cy + r * Math.sin(Math.PI * endAngle / 180);
+                
+                const ix1 = cx + innerR * Math.cos(Math.PI * startAngle / 180);
+                const iy1 = cy + innerR * Math.sin(Math.PI * startAngle / 180);
+                const ix2 = cx + innerR * Math.cos(Math.PI * endAngle / 180);
+                const iy2 = cy + innerR * Math.sin(Math.PI * endAngle / 180);
+
+                // Dibujar el arco del segmento
+                const d = `
+                    M ${ix1} ${iy1} 
+                    L ${x1} ${y1} 
+                    A ${r} ${r} 0 0 1 ${x2} ${y2} 
+                    L ${ix2} ${iy2} 
+                    A ${innerR} ${innerR} 0 0 0 ${ix1} ${iy1} 
+                    Z
+                `;
+
+                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                path.setAttribute("d", d);
+                path.setAttribute("fill", ods.color);
+                path.setAttribute("stroke", "white");
+                path.setAttribute("stroke-width", "1.5");
+                path.classList.add("ods-segment");
+                
+                path.addEventListener('mouseenter', () => {
+                    tooltipNumber.textContent = ods.id;
+                    tooltipNumber.style.color = ods.color;
+                    tooltipNumber.style.opacity = "1";
+                    tooltipName.textContent = ods.name;
+                });
+
+                path.addEventListener('mouseleave', () => {
+                    // Mantiene el último seleccionado o vuelve a estado neutro si se desea
+                });
+
+                svg.appendChild(path);
+            });
+        }
+
+        window.onload = function() {
+            createWheel();
+
+            // Gráfico de Participantes
+            new Chart(document.getElementById('participantsChart').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Zona Norte', 'Parques Río', 'Alpujarra', 'Comuna 13'],
+                    datasets: [{
+                        data: [2500, 2500, 2500, 2500],
+                        backgroundColor: ['#FFB019', '#4C9F38', '#26BDE2', '#DD1367'],
+                        borderColor: 'white',
+                        borderWidth: 4,
+                        hoverOffset: 15
+                    }]
+                },
+                options: { 
+                    cutout: '75%', 
+                    plugins: { 
+                        legend: { display: false }
+                    },
+                    maintainAspectRatio: false
+                }
+            });
+
+            // Gráfico de Impacto
+            new Chart(document.getElementById('impactChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['Árboles (Ctd)', 'Plástico (kg)', 'Alimentos (kg)'],
+                    datasets: [{
+                        label: 'Metas del Legado',
+                        data: [5000, 1500, 4500],
+                        backgroundColor: '#26BDE2',
+                        borderRadius: 8
+                    }]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f3f4f6' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
